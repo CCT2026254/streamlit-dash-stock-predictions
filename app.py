@@ -116,6 +116,34 @@ st.plotly_chart(fig_history, use_container_width=True, config={"displayModeBar":
 
 
 
+# Forward forecasts: 3 horizons x 2 models
+st.subheader("Forward forecasts")
+st.caption(
+    f"Forecasted closing prices from the {forecast_origin:%d %b %Y} origin — ARIMAX on the left and multivariate GRU on the right"
+    if forecast_origin is not None
+    else "Forecasted closing prices from each model"
+)
+
+model_cols = st.columns(2)
+for model_col, model_name, forecast_data in [
+    (model_cols[0], "ARIMAX", arimax_forward),
+    (model_cols[1], "Multivariate GRU", gru_forward),
+]:
+    with model_col:
+        st.markdown(f"**{model_name}**")
+        horizon_cols = st.columns(3)
+        for card_col, horizon in zip(horizon_cols, HORIZONS):
+            with card_col:
+                forecast_row = forecast_data[forecast_data["Horizon"] == horizon]
+                with st.container(border=True):
+                    st.caption(f"{horizon}-day")
+                    if not forecast_row.empty:
+                        value = forecast_row.iloc[0]["Forecast_Close"]
+                        st.metric(label="Forecast Close", value=f"${value:,.2f}")
+                    else:
+                        st.metric(label="Forecast Close", value="—")
+
+
 
 arimax_pred = data["arimax_predictions"]
 arimax_pred = arimax_pred[arimax_pred["Ticker"] == ticker].copy()
