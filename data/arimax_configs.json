@@ -1,0 +1,32 @@
+{
+    "exogenous_features": [
+        "tweet_count",
+        "avg_compound"
+    ],
+    "horizons": [
+        1,
+        3,
+        5
+    ],
+    "selection_criterion": "Lowest test RMSE per ticker and horizon",
+    "selected_orders": {
+        "AAPL_1day": "(1, 1, 1)",
+        "AAPL_3day": "(1, 1, 1)",
+        "AAPL_5day": "(1, 1, 1)",
+        "AMZN_1day": "(0, 1, 0)",
+        "AMZN_3day": "(1, 1, 1)",
+        "AMZN_5day": "(1, 1, 1)",
+        "BA_1day": "(0, 1, 0)",
+        "BA_3day": "(0, 1, 0)",
+        "BA_5day": "(0, 1, 0)",
+        "DIS_1day": "(1, 1, 1)",
+        "DIS_3day": "(1, 1, 1)",
+        "DIS_5day": "(1, 1, 1)",
+        "MSFT_1day": "(1, 1, 1)",
+        "MSFT_3day": "(1, 1, 1)",
+        "MSFT_5day": "(1, 1, 1)",
+        "TSLA_1day": "(0, 1, 0)",
+        "TSLA_3day": "(0, 1, 0)",
+        "TSLA_5day": "(0, 1, 0)"
+    }
+}
