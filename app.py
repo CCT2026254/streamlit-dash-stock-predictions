@@ -66,7 +66,6 @@ ticker = st.pills(
     selection_mode="single",
 )
 
-
 history = (data["history"][data["history"]["ticker"] == ticker].sort_values("date").copy())
 
 arimax_forward = data["arimax_forward"]
@@ -77,13 +76,12 @@ gru_forward = gru_forward[gru_forward["Ticker"] == ticker].copy()
 forecast_origins = pd.concat([arimax_forward["Forecast_Origin"], gru_forward["Forecast_Origin"]], ignore_index=True,).dropna()
 forecast_origin = forecast_origins.max() if not forecast_origins.empty else None
 
-with col_origin:
-    if forecast_origin is not None:
-        st.caption(
-            f"Selected company: **{TICKER_NAMES.get(ticker, ticker)}** · "
-            f"Historical data through **{history['date'].max():%d %b %Y}** · "
-            f"Forecast origin **{forecast_origin:%d %b %Y}**"
-        )
+if forecast_origin is not None:
+    st.caption(
+        f"Selected company: **{TICKER_NAMES.get(ticker, ticker)}** · "
+        f"Historical data through **{history['date'].max():%d %b %Y}** · "
+        f"Forecast origin **{forecast_origin:%d %b %Y}**"
+    )
 
 if forecast_origin is not None and forecast_origin < pd.Timestamp.today().normalize():
     st.warning(
