@@ -59,3 +59,56 @@ st.caption(
     "Historical prices, held-out test predictions and forward forecasts "
     "from ARIMAX and multivariate GRU models"
 )
+
+available_tickers = sorted(data["history"]["ticker"].unique())
+col_select, col_origin = st.columns([1, 3])
+with col_select:
+    ticker = st.selectbox( "Company", available_tickers, format_func=lambda x: f"{x} — {TICKER_NAMES.get(x, x)}",)
+
+history = (data["history"][data["history"]["ticker"] == ticker].sort_values("date").copy())
+
+arimax_forward = data["arimax_forward"]
+arimax_forward = arimax_forward[arimax_forward["Ticker"] == ticker].copy()
+gru_forward = data["gru_forward"]
+gru_forward = gru_forward[gru_forward["Ticker"] == ticker].copy()
+
+forecast_origins = pd.concat([arimax_forward["Forecast_Origin"], gru_forward["Forecast_Origin"]], ignore_index=True,).dropna()
+forecast_origin = forecast_origins.max() if not forecast_origins.empty else None
+
+with col_origin:
+    if forecast_origin is not None:
+        st.caption(
+            f"Selected company: **{TICKER_NAMES.get(ticker, ticker)}** · "
+            f"Historical data through **{history['date'].max():%d %b %Y}** · "
+            f"Forecast origin **{forecast_origin:%d %b %Y}**"
+        )
+
+if forecast_origin is not None and forecast_origin < pd.Timestamp.today().normalize():
+    st.warning(
+        f"These are historical forward forecasts generated from "
+        f"{forecast_origin:%d %B %Y}, not live market predictions."
+    )
+
+
+# Historical price chart
+st.subheader("Historical closing price")
+fig_history = go.Figure()
+fig_history.add_trace(
+    go.Scatter(
+        x=history["date"],
+        y=history["Close"],
+        mode="lines",
+        name="Close",
+        line=dict(width=2),
+        hovertemplate="%{x|%d %b %Y}<br>Close: $%{y:.2f}<extra></extra>",
+    )
+)
+fig_history.update_layout(
+    height=260,
+    margin=dict(l=10, r=10, t=10, b=10),
+    xaxis_title=None,
+    yaxis_title="Close price (USD)",
+    hovermode="x unified",
+    legend=dict(orientation="h", y=1.12, x=0),
+)
+st.plotly_chart(fig_history, use_container_width=True, config={"displayModeBar": False})
