@@ -1,5 +1,4 @@
 from pathlib import Path
-
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -9,7 +8,7 @@ st.set_page_config(page_title="Ireland Agricultural Peer Dashboard", layout="wid
 
 st.set_page_config(page_title="Stock Price Forecast Dashboard", page_icon="📈", layout="wide", initial_sidebar_state="collapsed")
 
-DATA_DIR = Path(__file__).parent / "data" / "dashboard"
+DATA_DIR = Path(__file__).parent
 
 FILES = {
     "history": "dashboard_history.csv",
