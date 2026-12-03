@@ -86,8 +86,9 @@ if forecast_origin is not None:
 if forecast_origin is not None and forecast_origin < pd.Timestamp.today().normalize():
     st.warning(
         f"These are historical forward forecasts generated from "
-        f"{forecast_origin:%d %B %Y}, not live market predictions."
+        f"{forecast_origin:%d %B %Y}, not live market predictions"
     )
+
 
 
 # Historical price chart
@@ -112,6 +113,8 @@ fig_history.update_layout(
     legend=dict(orientation="h", y=1.12, x=0),
 )
 st.plotly_chart(fig_history, use_container_width=True, config={"displayModeBar": False})
+
+
 
 
 arimax_pred = data["arimax_predictions"]
@@ -145,12 +148,73 @@ for col, horizon in zip(chart_cols, HORIZONS):
         fig.update_layout(
             title=dict(text=f"{horizon}-trading-day horizon", x=0.02, xanchor="left", y=0.98, yanchor="top",),
             height=300,
-            margin=dict(l=5, r=5, t=85, b=5),
+            margin=dict(l=5, r=5, t=100, b=5),
             xaxis_title=None,
             yaxis_title="Close (USD)",
             hovermode="x unified",
             showlegend=(horizon == 1),
-            legend=dict(orientation="h", y=1.24, yanchor="bottom", x=0, font=dict(size=9),),
+            legend=dict(orientation="h", y=1.10, yanchor="bottom", x=0, font=dict(size=9),),
         )
         fig.update_xaxes(tickformat="%d %b")
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+
+
+
+arimax_metrics = data["arimax_metrics"]
+arimax_metrics = arimax_metrics[arimax_metrics["Ticker"] == ticker].copy()
+gru_metrics = data["gru_metrics"]
+gru_metrics = gru_metrics[gru_metrics["Ticker"] == ticker].copy()
+
+
+
+# Metrics and forward forecasts
+left, right = st.columns([1.1, 1])
+
+with left:
+    st.subheader("Test-set performance")
+    st.caption("Lower MAE and RMSE indicate smaller prediction errors")
+
+    metrics_rows = []
+    for h in HORIZONS:
+        am = arimax_metrics[arimax_metrics["Horizon"] == h]
+        gm = gru_metrics[gru_metrics["Horizon"] == h]
+
+        if not am.empty:
+            row = am.iloc[0]
+            metrics_rows.append({ "Horizon": f"{h}-day", "Model": "ARIMAX", "MAE": row["MAE"], "RMSE": row["RMSE"]})
+        if not gm.empty:
+            row = gm.iloc[0]
+            metrics_rows.append({"Horizon": f"{h}-day", "Model": "Multivariate GRU", "MAE": row["MAE"], "RMSE": row["RMSE"]})
+
+    metrics_display = pd.DataFrame(metrics_rows)
+    if not metrics_display.empty:
+        st.dataframe(
+            metrics_display.style.format({"MAE": "{:.3f}", "RMSE": "{:.3f}"}),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+with right:
+    st.subheader("Forward forecasts")
+    st.caption("Forecasted Close price (USD) from each model.")
+    forecast_rows = []
+    for h in HORIZONS:
+        af = arimax_forward[arimax_forward["Horizon"] == h]
+        gf = gru_forward[gru_forward["Horizon"] == h]
+        forecast_rows.append({
+            "Horizon": f"{h}-day",
+            "ARIMAX": af.iloc[0]["Forecast_Close"] if not af.empty else None,
+            "GRU": gf.iloc[0]["Forecast_Close"] if not gf.empty else None,
+        })
+
+    forecast_display = pd.DataFrame(forecast_rows)
+    st.dataframe(
+        forecast_display.style.format({
+            "ARIMAX": lambda x: "—" if pd.isna(x) else f"${x:,.2f}",
+            "GRU": lambda x: "—" if pd.isna(x) else f"${x:,.2f}",
+        }),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+st.divider()
