@@ -119,7 +119,7 @@ st.plotly_chart(fig_history, use_container_width=True, config={"displayModeBar":
 # Forward forecasts: 3 horizons x 2 models
 st.subheader("Forward forecasts")
 st.caption(
-    f"Forecasted closing prices from the {forecast_origin:%d %b %Y} origin — ARIMAX on the left and multivariate GRU on the right"
+    f"Forecasted closing prices from the {forecast_origin:%d %b %Y} origin (ARIMAX on the left and multivariate GRU on the right)"
     if forecast_origin is not None
     else "Forecasted closing prices from each model"
 )
@@ -195,54 +195,68 @@ gru_metrics = gru_metrics[gru_metrics["Ticker"] == ticker].copy()
 
 
 
-# Metrics and forward forecasts
-left, right = st.columns([1.1, 1])
+# Test-set metrics and interpretation
+st.subheader("Test-set performance")
+st.caption("Lower MAE and RMSE indicate smaller prediction errors")
 
-with left:
-    st.subheader("Test-set performance")
-    st.caption("Lower MAE and RMSE indicate smaller prediction errors")
+metrics_rows = []
+for h in HORIZONS:
+    am = arimax_metrics[arimax_metrics["Horizon"] == h]
+    gm = gru_metrics[gru_metrics["Horizon"] == h]
 
-    metrics_rows = []
-    for h in HORIZONS:
-        am = arimax_metrics[arimax_metrics["Horizon"] == h]
-        gm = gru_metrics[gru_metrics["Horizon"] == h]
-
-        if not am.empty:
-            row = am.iloc[0]
-            metrics_rows.append({ "Horizon": f"{h}-day", "Model": "ARIMAX", "MAE": row["MAE"], "RMSE": row["RMSE"]})
-        if not gm.empty:
-            row = gm.iloc[0]
-            metrics_rows.append({"Horizon": f"{h}-day", "Model": "Multivariate GRU", "MAE": row["MAE"], "RMSE": row["RMSE"]})
-
-    metrics_display = pd.DataFrame(metrics_rows)
-    if not metrics_display.empty:
-        st.dataframe(
-            metrics_display.style.format({"MAE": "{:.3f}", "RMSE": "{:.3f}"}),
-            use_container_width=True,
-            hide_index=True,
-        )
-
-with right:
-    st.subheader("Forward forecasts")
-    st.caption("Forecasted Close price (USD) from each model.")
-    forecast_rows = []
-    for h in HORIZONS:
-        af = arimax_forward[arimax_forward["Horizon"] == h]
-        gf = gru_forward[gru_forward["Horizon"] == h]
-        forecast_rows.append({
+    if not am.empty:
+        row = am.iloc[0]
+        metrics_rows.append({
             "Horizon": f"{h}-day",
-            "ARIMAX": af.iloc[0]["Forecast_Close"] if not af.empty else None,
-            "GRU": gf.iloc[0]["Forecast_Close"] if not gf.empty else None,
+            "Model": "ARIMAX",
+            "MAE": row["MAE"],
+            "RMSE": row["RMSE"],
+        })
+    if not gm.empty:
+        row = gm.iloc[0]
+        metrics_rows.append({
+            "Horizon": f"{h}-day",
+            "Model": "Multivariate GRU",
+            "MAE": row["MAE"],
+            "RMSE": row["RMSE"],
         })
 
-    forecast_display = pd.DataFrame(forecast_rows)
+metrics_display = pd.DataFrame(metrics_rows)
+if not metrics_display.empty:
     st.dataframe(
-        forecast_display.style.format({
-            "ARIMAX": lambda x: "—" if pd.isna(x) else f"${x:,.2f}",
-            "GRU": lambda x: "—" if pd.isna(x) else f"${x:,.2f}",
+        metrics_display.style.format({
+            "MAE": "{:.3f}",
+            "RMSE": "{:.3f}",
         }),
         use_container_width=True,
         hide_index=True,
     )
+
+# Interpret the selected company's actual exported metrics
+interpretation = []
+for h in HORIZONS:
+    am = arimax_metrics[arimax_metrics["Horizon"] == h]
+    gm = gru_metrics[gru_metrics["Horizon"] == h]
+    if am.empty or gm.empty:
+        continue
+
+    ar, gr = am.iloc[0], gm.iloc[0]
+    mae_winner = "ARIMAX" if ar["MAE"] < gr["MAE"] else "GRU"
+    rmse_winner = "ARIMAX" if ar["RMSE"] < gr["RMSE"] else "GRU"
+
+    if mae_winner == rmse_winner:
+        interpretation.append(
+            f"At the **{h}-day horizon**, **{mae_winner}** performs better "
+            f"on both MAE and RMSE."
+        )
+    else:
+        interpretation.append(
+            f"At the **{h}-day horizon**, results are mixed: "
+            f"**{mae_winner}** has lower MAE, while **{rmse_winner}** has lower RMSE."
+        )
+
+if interpretation:
+    st.markdown("**What the metrics indicate**")
+    st.markdown(" ".join(interpretation))
 
 st.divider()
